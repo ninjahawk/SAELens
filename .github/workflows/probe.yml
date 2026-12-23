@@ -1,0 +1,23 @@
+name: probe
+on:
+  push:
+    branches: ["probe", "probe-*"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_TORCH_BACKEND: cpu
+    strategy:
+      fail-fast: false
+      matrix:
+        tl: ["3.x", "4.x"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: astral-sh/setup-uv@v10.2.0
+        with: {python-version: "3.10", activate-environment: true, enable-cache: false}
+      - run: uv pip install -e . --group dev
+      - if: matrix.tl == '3.x'
+        run: uv pip install "transformer-lens>=3.0.0,<4.0.0"
+      - run: bash probe/run.sh ${{ matrix.tl }}
